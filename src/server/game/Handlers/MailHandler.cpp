@@ -82,9 +82,15 @@ void WorldSession::HandleSendMail(WorldPackets::Mail::SendMail& sendMail)
     }
 
     ObjectGuid receiverGuid;
-    if (normalizePlayerName(sendMail.Info.Target))
-        receiverGuid = sCharacterCache->GetCharacterGuidByName(sendMail.Info.Target);
 
+    // First try an exact, case-sensitive match so names like "DeSaad" work.
+    receiverGuid = sCharacterCache->GetCharacterGuidByName(sendMail.Info.Target);
+
+    // Fall back to the original normalized lookup (first letter upper, rest lower)
+    // for normal names and legacy behavior.
+    if (!receiverGuid && normalizePlayerName(sendMail.Info.Target))
+        receiverGuid = sCharacterCache->GetCharacterGuidByName(sendMail.Info.Target);
+    
     if (!receiverGuid)
     {
         TC_LOG_INFO("network", "Player {} is sending mail to {} (GUID: non-existing!) with subject {} "
