@@ -145,9 +145,9 @@ bool normalizePlayerName(std::string& name)
     if (!Utf8toWStr(name, tmp))
         return false;
 
-    wstrToLower(tmp);
-    if (!tmp.empty())
-        tmp[0] = wcharToUpper(tmp[0]);
+    // Do NOT force first-letter-uppercase / rest-lowercase.
+    // Preserve the exact case the player entered (e.g. "DeSaad").
+    // We still round-trip through wide string to validate UTF-8.
 
     if (!WStrToUtf8(tmp, name))
         return false;
