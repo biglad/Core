@@ -493,7 +493,7 @@ bool BattlefieldWG::SetupBattlefield()
     for (uint8 i = 0; i < WG_MAX_WORKSHOP; i++)
     {
         WintergraspWorkshop* workshop = new WintergraspWorkshop(this, i);
-        if (i < BATTLEFIELD_WG_WORKSHOP_NE)
+        if (i < BATTLEFIELD_WG_WORKSHOP_KEEP_WEST)
             workshop->GiveControlTo(GetAttackerTeam(), true);
         else
             workshop->GiveControlTo(GetDefenderTeam(), true);
@@ -1863,7 +1863,7 @@ void WintergraspWorkshop::GiveControlTo(TeamId teamId, bool init /*= false*/)
 
 void WintergraspWorkshop::UpdateGraveyardAndWorkshop()
 {
-    if (_staticInfo->WorkshopId < BATTLEFIELD_WG_WORKSHOP_NE)
+    if (_staticInfo->WorkshopId < BATTLEFIELD_WG_WORKSHOP_KEEP_WEST)
         GiveControlTo(_wg->GetAttackerTeam(), true);
     else
         GiveControlTo(_wg->GetDefenderTeam(), true);
@@ -1899,6 +1899,14 @@ void BfWGGameObjectBuilding::UpdateFaction()
 
     if (GameObject* build = _wg->GetGameObject(_buildGUID))
         build->SetFaction(WintergraspFaction[_teamControl]);
+}
+
+void BattlefieldWG::RefreshPhasing()
+{
+    for (uint8 team = 0; team < PVP_TEAMS_COUNT; ++team)
+        for (ObjectGuid const& guid : m_players[team])
+            if (Player* player = ObjectAccessor::FindPlayer(guid))
+                player->UpdateAreaDependentAuras(player->GetAreaId());
 }
 
 class Battlefield_wintergrasp : public BattlefieldScript
