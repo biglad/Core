@@ -371,6 +371,7 @@ class BattlefieldWG : public Battlefield
         uint32 GetData(uint32 data) const override;
         
         void RefreshPhasing();
+        void RefreshAreaPhasing(uint32 areaId);
 
     protected:
         bool m_isRelicInteractible;

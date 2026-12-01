@@ -1849,6 +1849,15 @@ uint8 WintergraspWorkshop::GetId() const
     return _staticInfo->WorkshopId;
 }
 
+void BattlefieldWG::RefreshAreaPhasing(uint32 areaId)
+{
+    for (uint8 team = 0; team < PVP_TEAMS_COUNT; ++team)
+        for (auto const& guid : m_players[team])
+            if (Player* player = ObjectAccessor::FindPlayer(guid))
+                if (player->GetAreaId() == areaId)
+                    player->UpdateAreaDependentAuras(player->GetAreaId());
+}
+
 void WintergraspWorkshop::GiveControlTo(TeamId teamId, bool init /*= false*/)
 {
     switch (teamId)
@@ -1900,19 +1909,8 @@ void WintergraspWorkshop::GiveControlTo(TeamId teamId, bool init /*= false*/)
 
     if (!init)
     {
-        // Refresh phasing for players standing in this workshop's area so flags/NPCs flip immediately
-        for (uint8 team = 0; team < PVP_TEAMS_COUNT; ++team)
-        {
-            for (auto const& guid : _wg->m_players[team])
-            {
-                if (Player* player = ObjectAccessor::FindPlayer(guid))
-                {
-                    if (player->GetAreaId() == _staticInfo->AreaId)
-                        player->UpdateAreaDependentAuras(player->GetAreaId());
-                }
-            }
-        }
-
+        if (workshopAreaId)
+            _wg->RefreshAreaPhasing(workshopAreaId);
         _wg->UpdateCounterVehicle(false);
     }
 }
