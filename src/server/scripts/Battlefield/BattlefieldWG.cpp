@@ -1019,10 +1019,9 @@ void BattlefieldWG::OnGameObjectCreate(GameObject* go)
     {
         if (workshop->GetId() == workshopId)
         {
-            // Use the workshop's actual control team to initialize the capture point
+            // Use the workshop's current controlling faction to initialize the capture point
             WintergraspCapturePoint* capturePoint = new WintergraspCapturePoint(this, workshop->GetTeamControl());
-            // TEAM_NEUTRAL lets the capture bar inherit the team set in the constructor
-            capturePoint->SetCapturePointData(go, TEAM_NEUTRAL);
+            capturePoint->SetCapturePointData(go);  // Single-parameter version
             capturePoint->LinkToWorkshop(workshop);
             AddCapturePoint(capturePoint);
             break;
