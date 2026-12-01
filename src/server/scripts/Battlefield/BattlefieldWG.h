@@ -564,6 +564,8 @@ public:
     void UpdateTurretAttack(bool disable);
 
     void FillInitialWorldStates(WorldPackets::WorldState::InitWorldStates& packet);
+    
+    void UpdateFaction();
 
     void Save();
 };

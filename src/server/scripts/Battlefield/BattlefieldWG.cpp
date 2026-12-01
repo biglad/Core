@@ -716,6 +716,9 @@ void BattlefieldWG::OnBattleEnd(bool endByTimer)
         if (GameObject* portal = GetGameObject(*itr))
             portal->SetRespawnTime(RESPAWN_ONE_DAY);
 
+    for (BfWGGameObjectBuilding* building : BuildingsInZone)
+        building->UpdateFaction();
+    
     // Saving data
     for (BfWGGameObjectBuilding* building : BuildingsInZone)
         building->Save();
@@ -1874,6 +1877,28 @@ void WintergraspWorkshop::FillInitialWorldStates(WorldPackets::WorldState::InitW
 void WintergraspWorkshop::Save()
 {
     sWorld->setWorldState(_staticInfo->WorldStateId, _state);
+}
+
+void BfWGGameObjectBuilding::UpdateFaction()
+{
+    switch (_type)
+    {
+        case BATTLEFIELD_WG_OBJECTTYPE_KEEP_TOWER:
+        case BATTLEFIELD_WG_OBJECTTYPE_DOOR_LAST:
+        case BATTLEFIELD_WG_OBJECTTYPE_DOOR:
+        case BATTLEFIELD_WG_OBJECTTYPE_WALL:
+            _teamControl = _wg->GetDefenderTeam();
+            break;
+        case BATTLEFIELD_WG_OBJECTTYPE_TOWER:
+            _teamControl = _wg->GetAttackerTeam();
+            break;
+        default:
+            _teamControl = TEAM_NEUTRAL;
+            break;
+    }
+
+    if (GameObject* build = _wg->GetGameObject(_buildGUID))
+        build->SetFaction(WintergraspFaction[_teamControl]);
 }
 
 class Battlefield_wintergrasp : public BattlefieldScript
