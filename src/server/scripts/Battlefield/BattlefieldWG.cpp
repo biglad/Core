@@ -1883,11 +1883,18 @@ void WintergraspWorkshop::GiveControlTo(TeamId teamId, bool init /*= false*/)
 
             // Found associate graveyard and update it
             if (_staticInfo->WorkshopId < BATTLEFIELD_WG_WORKSHOP_KEEP_WEST)
+            {
                 if (BfGraveyard* gy = _wg->GetGraveyardById(_staticInfo->WorkshopId))
-                {
-                    workshopAreaId = gy->GetAreaId();
                     gy->GiveControlTo(TEAM_ALLIANCE);
+
+                switch (_staticInfo->WorkshopId)
+                {
+                    case BATTLEFIELD_WG_WORKSHOP_NE: workshopAreaId = 4538; break;
+                    case BATTLEFIELD_WG_WORKSHOP_NW: workshopAreaId = 4539; break;
+                    case BATTLEFIELD_WG_WORKSHOP_SE: workshopAreaId = 4611; break;
+                    case BATTLEFIELD_WG_WORKSHOP_SW: workshopAreaId = 4612; break;
                 }
+            }
 
             _teamControl = teamId;
             break;
@@ -1904,11 +1911,18 @@ void WintergraspWorkshop::GiveControlTo(TeamId teamId, bool init /*= false*/)
 
             // Update graveyard control
             if (_staticInfo->WorkshopId < BATTLEFIELD_WG_WORKSHOP_KEEP_WEST)
+            {
                 if (BfGraveyard* gy = _wg->GetGraveyardById(_staticInfo->WorkshopId))
-                {
-                    workshopAreaId = gy->GetAreaId();
                     gy->GiveControlTo(TEAM_HORDE);
+
+                switch (_staticInfo->WorkshopId)
+                {
+                    case BATTLEFIELD_WG_WORKSHOP_NE: workshopAreaId = 4538; break;
+                    case BATTLEFIELD_WG_WORKSHOP_NW: workshopAreaId = 4539; break;
+                    case BATTLEFIELD_WG_WORKSHOP_SE: workshopAreaId = 4611; break;
+                    case BATTLEFIELD_WG_WORKSHOP_SW: workshopAreaId = 4612; break;
                 }
+            }
 
             _teamControl = teamId;
             break;
