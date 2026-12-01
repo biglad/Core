@@ -715,6 +715,10 @@ void BattlefieldWG::OnBattleEnd(bool endByTimer)
         if (BfGraveyard* graveyard = GetGraveyardById(i))
             graveyard->GiveControlTo(GetDefenderTeam());
 
+    // *** NEW: hand all workshops to the new defender (updates world states + graveyard control) ***
+    for (WintergraspWorkshop* workshop : Workshops)
+        workshop->GiveControlTo(GetDefenderTeam(), true);
+
     // Update portals
     for (auto itr = DefenderPortalList[GetDefenderTeam()].begin(); itr != DefenderPortalList[GetDefenderTeam()].end(); ++itr)
         if (GameObject* portal = GetGameObject(*itr))
@@ -724,8 +728,15 @@ void BattlefieldWG::OnBattleEnd(bool endByTimer)
         if (GameObject* portal = GetGameObject(*itr))
             portal->SetRespawnTime(RESPAWN_ONE_DAY);
 
+    // *** CHANGED: also flip phased NPCs/GOs in each building, not just the faction ***
     for (BfWGGameObjectBuilding* building : BuildingsInZone)
+    {
         building->UpdateFaction();
+        building->UpdateCreatureAndGo();
+    }
+
+    // *** NEW: refresh phasing for everyone still in the zone so flags/NPCs match the new owner immediately ***
+    RefreshPhasing();
 
     // Saving data
     for (BfWGGameObjectBuilding* building : BuildingsInZone)
