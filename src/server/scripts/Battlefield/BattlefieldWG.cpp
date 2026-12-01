@@ -1860,6 +1860,8 @@ void BattlefieldWG::RefreshAreaPhasing(uint32 areaId)
 
 void WintergraspWorkshop::GiveControlTo(TeamId teamId, bool init /*= false*/)
 {
+    uint32 workshopAreaId = 0;
+
     switch (teamId)
     {
         case TEAM_NEUTRAL:
@@ -1882,7 +1884,10 @@ void WintergraspWorkshop::GiveControlTo(TeamId teamId, bool init /*= false*/)
             // Found associate graveyard and update it
             if (_staticInfo->WorkshopId < BATTLEFIELD_WG_WORKSHOP_KEEP_WEST)
                 if (BfGraveyard* gy = _wg->GetGraveyardById(_staticInfo->WorkshopId))
+                {
+                    workshopAreaId = gy->GetAreaId();
                     gy->GiveControlTo(TEAM_ALLIANCE);
+                }
 
             _teamControl = teamId;
             break;
@@ -1900,7 +1905,10 @@ void WintergraspWorkshop::GiveControlTo(TeamId teamId, bool init /*= false*/)
             // Update graveyard control
             if (_staticInfo->WorkshopId < BATTLEFIELD_WG_WORKSHOP_KEEP_WEST)
                 if (BfGraveyard* gy = _wg->GetGraveyardById(_staticInfo->WorkshopId))
+                {
+                    workshopAreaId = gy->GetAreaId();
                     gy->GiveControlTo(TEAM_HORDE);
+                }
 
             _teamControl = teamId;
             break;
