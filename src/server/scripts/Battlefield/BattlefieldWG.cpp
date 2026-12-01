@@ -634,6 +634,10 @@ void BattlefieldWG::OnBattleStart()
                 player->GetPosition(x, y, z);
                 if (5500 > x && x > 5392 && y < 2880 && y > 2800 && z < 480)
                     player->TeleportTo(571, 5349.8686f, 2838.481f, 409.240f, 0.046328f);
+
+                // Refresh phasing so flags/NPCs reflect the new defender immediately
+                player->UpdateAreaDependentAuras(player->GetAreaId());
+
                 SendInitWorldStatesTo(player);
             }
         }
@@ -644,15 +648,15 @@ void BattlefieldWG::OnBattleStart()
     // Send start warning to all players
     SendWarning(BATTLEFIELD_WG_TEXT_START_BATTLE);
     
-        // Check the team that controls Wintergrasp, using GetDefenderTeam() for 3.3.5a
+    // Check the team that controls Wintergrasp, using GetDefenderTeam() for 3.3.5a
     TeamId controllingTeam = GetDefenderTeam();  // Assuming GetDefenderTeam() is correct for 3.3.5a
 
     // If controllingTeam is 1, it's the Horde; otherwise, it's the Alliance
-    std::string owner = (controllingTeam == TEAM_HORDE) ? "🔴 **Horde" : "🔵 **Alliance";  // Use TEAM_HORDE for 3.3.5a
+    std::string owner = (controllingTeam == TEAM_HORDE) ? "🔴 **Horde**" : "🔵 **Alliance**";  // Use TEAM_HORDE for 3.3.5a
 
     // Prepare the Discord message
-    std::string winnerMessage = "⚔️ ** Wintergrasp has Started! Defenders " + owner + "";
- 
+    std::string winnerMessage = "⚔️ ** Wintergrasp has Started! Defenders " + owner;
+
     // Send the message to Discord
     if (sConfigMgr->GetBoolDefault("Webhook.Enabled", true))
         SendDiscordMessage(winnerMessage);
