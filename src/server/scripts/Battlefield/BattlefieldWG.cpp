@@ -584,13 +584,11 @@ void BattlefieldWG::OnBattleStart()
             }
         }
     }
-    
+
     // Spawn titan relic
     if (GameObject* relic = SpawnGameObject(GO_WINTERGRASP_TITAN_S_RELIC, WintergraspRelicPos, WintergraspRelicRot))
     {
-        // Update faction of relic, only attacker can click on
         relic->SetFaction(WintergraspFaction[GetAttackerTeam()]);
-        // Set in use (not allow to click on before last door is broken)
         relic->SetFlag(GO_FLAG_IN_USE | GO_FLAG_NOT_SELECTABLE);
         m_titansRelicGUID = relic->GetGUID();
     }
@@ -619,7 +617,7 @@ void BattlefieldWG::OnBattleStart()
     SetData(BATTLEFIELD_WG_DATA_DAMAGED_TOWER_ATT, 0);
     SetData(BATTLEFIELD_WG_DATA_DAMAGED_TOWER_DEF, 0);
 
-    // Update graveyard (in no war time all graveyard is to deffender, in war time, depend of base)
+    // Update graveyard (in no war time all graveyard is to defender, in war time, depend of base)
     for (WintergraspWorkshop* workshop : Workshops)
         workshop->UpdateGraveyardAndWorkshop();
 
@@ -627,7 +625,6 @@ void BattlefieldWG::OnBattleStart()
     {
         for (auto itr = m_players[team].begin(); itr != m_players[team].end(); ++itr)
         {
-            // Kick player in orb room, TODO: offline player ?
             if (Player* player = ObjectAccessor::FindPlayer(*itr))
             {
                 float x, y, z;
@@ -643,22 +640,14 @@ void BattlefieldWG::OnBattleStart()
         }
     }
 
-    // Initialize vehicle counter
     UpdateCounterVehicle(true);
-    // Send start warning to all players
     SendWarning(BATTLEFIELD_WG_TEXT_START_BATTLE);
-    
-    // Check the team that controls Wintergrasp, using GetDefenderTeam() for 3.3.5a
-    TeamId controllingTeam = GetDefenderTeam();  // Assuming GetDefenderTeam() is correct for 3.3.5a
 
-    // If controllingTeam is 1, it's the Horde; otherwise, it's the Alliance
-    std::string owner = (controllingTeam == TEAM_HORDE) ? "🔴 **Horde**" : "🔵 **Alliance**";  // Use TEAM_HORDE for 3.3.5a
-
-    // Prepare the Discord message
+    TeamId controllingTeam = GetDefenderTeam();
+    std::string owner = (controllingTeam == TEAM_HORDE) ? "🔴 **Horde**" : "🔵 **Alliance**";
     std::string winnerMessage = "⚔️ ** Wintergrasp has Started! Defenders " + owner;
 
-    // Send the message to Discord
-    if (sConfigMgr->GetBoolDefault("Webhook.Enabled", true))
+    if (sConfigMgr->GetBoolDefault("Webhook.Enabled", false))
         SendDiscordMessage(winnerMessage);
 }
 
@@ -690,27 +679,10 @@ BattlefieldWG::BattlefieldWG()
 
 void BattlefieldWG::OnBattleEnd(bool endByTimer)
 {
-    
-    // Determine losers based on who actually fought, and teleport before lists are cleared
+    // Determine losers once; copy GUIDs before m_PlayersInWar is cleared below
     TeamId losingTeam = (GetDefenderTeam() == TEAM_ALLIANCE) ? TEAM_HORDE : TEAM_ALLIANCE;
+    std::vector<ObjectGuid> losers(m_PlayersInWar[losingTeam].begin(), m_PlayersInWar[losingTeam].end());
 
-    for (auto const& guid : m_PlayersInWar[losingTeam])
-    {
-        if (Player* player = ObjectAccessor::FindPlayer(guid))
-        {
-            if (player->IsAlive())
-            {
-                player->CombatStop();
-                player->TeleportTo(571, 5804.149902f, 624.770996f, 647.767029f, 0.0f);
-            }
-            else
-            {
-                // Decide: repop at Dalaran graveyard, or send the corpse/ghost
-                player->RepopAtGraveyard();
-            }
-        }
-    }
-    
     // Remove relic
     if (!m_titansRelicGUID.IsEmpty())
         if (GameObject* relic = GetGameObject(m_titansRelicGUID))
@@ -719,14 +691,11 @@ void BattlefieldWG::OnBattleEnd(bool endByTimer)
 
     // change collision wall state closed
     for (BfWGGameObjectBuilding* building : BuildingsInZone)
-    {
         building->RebuildGate();
-    }
 
     // successful defense
     if (endByTimer)
         UpdateData(GetDefenderTeam() == TEAM_HORDE ? BATTLEFIELD_WG_DATA_DEF_H : BATTLEFIELD_WG_DATA_DEF_A, 1);
-    // successful attack (note that teams have already been swapped, so defender team is the one who won)
     else
         UpdateData(GetDefenderTeam() == TEAM_HORDE ? BATTLEFIELD_WG_DATA_WON_H : BATTLEFIELD_WG_DATA_WON_A, 1);
 
@@ -757,7 +726,7 @@ void BattlefieldWG::OnBattleEnd(bool endByTimer)
 
     for (BfWGGameObjectBuilding* building : BuildingsInZone)
         building->UpdateFaction();
-    
+
     // Saving data
     for (BfWGGameObjectBuilding* building : BuildingsInZone)
         building->Save();
@@ -765,18 +734,16 @@ void BattlefieldWG::OnBattleEnd(bool endByTimer)
     for (WintergraspWorkshop* workshop : Workshops)
         workshop->Save();
 
+    // Rewards to winners
     for (auto itr = m_PlayersInWar[GetDefenderTeam()].begin(); itr != m_PlayersInWar[GetDefenderTeam()].end(); ++itr)
     {
         if (Player* player = ObjectAccessor::FindPlayer(*itr))
         {
             player->CastSpell(player, SPELL_ESSENCE_OF_WINTERGRASP, true);
             player->CastSpell(player, SPELL_VICTORY_REWARD, true);
-            // Complete victory quests
             player->AreaExploredOrEventHappens(QUEST_VICTORY_WINTERGRASP_A);
             player->AreaExploredOrEventHappens(QUEST_VICTORY_WINTERGRASP_H);
-            // Send Wintergrasp victory achievement
             DoCompleteOrIncrementAchievement(ACHIEVEMENTS_WIN_WG, player);
-            // Award achievement for succeeding in Wintergrasp in 10 minutes or less
             if (!endByTimer && GetTimer() <= 10000)
                 DoCompleteOrIncrementAchievement(ACHIEVEMENTS_WIN_WG_TIMER_10, player);
         }
@@ -786,6 +753,7 @@ void BattlefieldWG::OnBattleEnd(bool endByTimer)
         if (Player* player = ObjectAccessor::FindPlayer(*itr))
             player->CastSpell(player, SPELL_DEFEAT_REWARD, true);
 
+    // Clear players/vehicles + remove auras
     for (uint8 team = 0; team < PVP_TEAMS_COUNT; ++team)
     {
         for (auto itr = m_PlayersInWar[team].begin(); itr != m_PlayersInWar[team].end(); ++itr)
@@ -817,20 +785,31 @@ void BattlefieldWG::OnBattleEnd(bool endByTimer)
         }
     }
 
-    if (!endByTimer) // win alli/horde
+    if (!endByTimer)
         SendWarning(GetDefenderTeam() == TEAM_ALLIANCE ? BATTLEFIELD_WG_TEXT_FORTRESS_CAPTURE_ALLIANCE : BATTLEFIELD_WG_TEXT_FORTRESS_CAPTURE_HORDE);
-    else // defend alli/horde
+    else
         SendWarning(GetDefenderTeam() == TEAM_ALLIANCE ? BATTLEFIELD_WG_TEXT_FORTRESS_DEFEND_ALLIANCE : BATTLEFIELD_WG_TEXT_FORTRESS_DEFEND_HORDE);
-        
+
+    // Teleport losers to Dalaran — after auras are removed so no WG buffs leak
+    for (ObjectGuid const& guid : losers)
+    {
+        if (Player* player = ObjectAccessor::FindPlayer(guid))
+        {
+            player->CombatStop();
+            if (player->IsAlive())
+                player->TeleportTo(571, 5804.149902f, 624.770996f, 647.767029f, 0.0f);
+            else
+                player->RepopAtGraveyard();
+        }
+    }
+
     bool allianceWon = (GetDefenderTeam() == TEAM_ALLIANCE);
-    std::string owner = allianceWon ? "🔵 ** Alliance" : "🔴 ** Horde";
+    std::string owner = allianceWon ? "🔵 **Alliance**" : "🔴 **Horde**";
     std::string method = endByTimer ? "defended" : "captured";
     std::string winnerMessage = "⚔️ ** Wintergrasp has ended!\n" + owner + " has " + method + " the fortress!";
-    // Send to Discord
-    if (sConfigMgr->GetBoolDefault("Webhook.Enabled", true))
+
+    if (sConfigMgr->GetBoolDefault("Webhook.Enabled", false))
         SendDiscordMessage(winnerMessage);
-    //SendDiscordMessage("✅ MGAWoW webhook test message");
-    
 }
 
 // *******************************************************
@@ -1849,15 +1828,6 @@ uint8 WintergraspWorkshop::GetId() const
     return _staticInfo->WorkshopId;
 }
 
-void BattlefieldWG::RefreshAreaPhasing(uint32 areaId)
-{
-    for (uint8 team = 0; team < PVP_TEAMS_COUNT; ++team)
-        for (auto const& guid : m_players[team])
-            if (Player* player = ObjectAccessor::FindPlayer(guid))
-                if (player->GetAreaId() == areaId)
-                    player->UpdateAreaDependentAuras(player->GetAreaId());
-}
-
 void WintergraspWorkshop::GiveControlTo(TeamId teamId, bool init /*= false*/)
 {
     uint32 workshopAreaId = 0;
@@ -1866,22 +1836,17 @@ void WintergraspWorkshop::GiveControlTo(TeamId teamId, bool init /*= false*/)
     {
         case TEAM_NEUTRAL:
         {
-            // Send warning message to all player for inform a faction attack a workshop
-            // alliance / horde attacking workshop
             _wg->SendWarning(_teamControl == TEAM_ALLIANCE ? _staticInfo->TextIds.HordeAttack : _staticInfo->TextIds.AllianceAttack);
             break;
         }
         case TEAM_ALLIANCE:
         {
-            // Updating worldstate
             _state = BATTLEFIELD_WG_OBJECTSTATE_ALLIANCE_INTACT;
             _wg->SendUpdateWorldState(_staticInfo->WorldStateId, _state);
 
-            // Warning message
             if (!init)
-                _wg->SendWarning(_staticInfo->TextIds.AllianceCapture); // workshop taken - alliance
+                _wg->SendWarning(_staticInfo->TextIds.AllianceCapture);
 
-            // Found associate graveyard and update it
             if (_staticInfo->WorkshopId < BATTLEFIELD_WG_WORKSHOP_KEEP_WEST)
             {
                 if (BfGraveyard* gy = _wg->GetGraveyardById(_staticInfo->WorkshopId))
@@ -1901,15 +1866,12 @@ void WintergraspWorkshop::GiveControlTo(TeamId teamId, bool init /*= false*/)
         }
         case TEAM_HORDE:
         {
-            // Update worldstate
             _state = BATTLEFIELD_WG_OBJECTSTATE_HORDE_INTACT;
             _wg->SendUpdateWorldState(_staticInfo->WorldStateId, _state);
 
-            // Warning message
             if (!init)
-                _wg->SendWarning(_staticInfo->TextIds.HordeCapture); // workshop taken - horde
+                _wg->SendWarning(_staticInfo->TextIds.HordeCapture);
 
-            // Update graveyard control
             if (_staticInfo->WorkshopId < BATTLEFIELD_WG_WORKSHOP_KEEP_WEST)
             {
                 if (BfGraveyard* gy = _wg->GetGraveyardById(_staticInfo->WorkshopId))
@@ -1976,13 +1938,21 @@ void BfWGGameObjectBuilding::UpdateFaction()
     if (GameObject* build = _wg->GetGameObject(_buildGUID))
         build->SetFaction(WintergraspFaction[_teamControl]);
 }
-
 void BattlefieldWG::RefreshPhasing()
 {
     for (uint8 team = 0; team < PVP_TEAMS_COUNT; ++team)
         for (ObjectGuid const& guid : m_players[team])
             if (Player* player = ObjectAccessor::FindPlayer(guid))
                 player->UpdateAreaDependentAuras(player->GetAreaId());
+}
+
+void BattlefieldWG::RefreshAreaPhasing(uint32 areaId)
+{
+    for (uint8 team = 0; team < PVP_TEAMS_COUNT; ++team)
+        for (ObjectGuid const& guid : m_players[team])
+            if (Player* player = ObjectAccessor::FindPlayer(guid))
+                if (player->GetAreaId() == areaId)
+                    player->UpdateAreaDependentAuras(player->GetAreaId());
 }
 
 class Battlefield_wintergrasp : public BattlefieldScript

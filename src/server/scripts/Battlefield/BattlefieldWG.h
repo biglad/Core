@@ -199,11 +199,6 @@ class WintergraspCapturePoint : public BfCapturePoint
 
         void LinkToWorkshop(WintergraspWorkshop* workshop) { m_Workshop = workshop; }
 
-        //void SetCapturePointDataWithTeam(GameObject* go, TeamId team);
-        //void SetTeam(TeamId team) { m_team = team; }
-
-        //void SetCapturePointData(GameObject*);  // or just declared, not implemented
-
         void ChangeTeam(TeamId oldteam) override;
         TeamId GetTeam() const { return m_team; }
 
@@ -227,125 +222,33 @@ class BattlefieldWG : public Battlefield
         bool IsEventEnded();      // Returns whether the event is ended
         int GetWinner();          // Returns the winner (0 = Alliance, 1 = Horde)
         void EndEvent(bool isAllianceWinner); // Method to mark event as ended
-        /**
-         * \brief Called when the battle start
-         * - Spawn relic and turret
-         * - Rebuild tower and wall
-         * - Invite player to war
-         */
+
         void OnBattleStart() override;
-
-        /**
-         * \brief Called when battle end
-         * - Remove relic and turret
-         * - Change banner/npc in keep if it needed
-         * - Saving battlestate
-         * - Reward honor/mark to player
-         * - Remove vehicle
-         * \param endByTimer : true if battle ended when timer is at 00:00, false if battle ended by clicking on relic
-         */
         void OnBattleEnd(bool endByTimer) override;
-
-        /**
-         * \brief Called when grouping starts (15 minutes before battlestart)
-         * - Invite all player in zone to join queue
-         */
         void OnStartGrouping() override;
-
-        /**
-         * \brief Called when player accept invite to join battle
-         * - Update aura
-         * - Teleport if it needed
-         * - Update worldstate
-         * - Update tenacity
-         * \param player: Player who accepted invite
-         */
         void OnPlayerJoinWar(Player* player) override;
-
-        /**
-         * \brief Called when player left the battle
-         * - Update player aura
-         * \param player : Player who left the battle
-         */
         void OnPlayerLeaveWar(Player* player) override;
-
-        /**
-         * \brief Called when player left the WG zone
-         * \param player : Player who left the zone
-         */
         void OnPlayerLeaveZone(Player* player) override;
-
-        /**
-         * \brief Called when player enters in WG zone
-         * - Update aura
-         * - Update worldstate
-         * \param player : Player who enters the zone
-         */
         void OnPlayerEnterZone(Player* player) override;
-
-        /**
-         * \brief Called for update battlefield data
-         * - Save battle timer in database every minutes
-         * - Update imunity aura from graveyard
-         * \param diff : time elapsed since the last call (in ms)
-         */
         bool Update(uint32 diff) override;
-
-        /**
-         * \brief Called when a creature is created
-         * - Update vehicle count
-         */
         void OnCreatureCreate(Creature* creature) override;
-
-        /**
-         * \brief Called when a creature is removed
-         * - Update vehicle count
-         */
         void OnCreatureRemove(Creature* creature) override;
-
-        /**
-         * \brief Called when a gameobject is created
-         */
         void OnGameObjectCreate(GameObject* go) override;
 
-        /**
-         * \brief Called when a wall/tower is broken
-         * - Update quest
-         */
         void BrokenWallOrTower(TeamId team, BfWGGameObjectBuilding* building);
-
-        /**
-         * \brief Called when a tower is damaged
-         * - Update tower count (for reward calcul)
-         */
         void UpdateDamagedTowerCount(TeamId team);
-
-        /**
-         * \brief Called when tower is broken
-         * - Update tower buff
-         * - check if three south tower is down for remove 10 minutes to wg
-         */
         void UpdatedDestroyedTowerCount(TeamId team);
 
         void DoCompleteOrIncrementAchievement(uint32 achievement, Player* player, uint8 incrementNumber = 1) override;
 
         void RemoveAurasFromPlayer(Player* player);
 
-        /**
-         * \brief Called when battlefield is setup, at server start
-         */
         bool SetupBattlefield() override;
 
-        /// Return pointer to relic object
         GameObject* GetRelic() { return GetGameObject(m_titansRelicGUID); }
-
-        /// Define relic object
         void SetRelic(ObjectGuid relicGUID) { m_titansRelicGUID = relicGUID; }
 
-        /// Check if players can interact with the relic (Only if the last door has been broken)
         bool CanInteractWithRelic() { return m_isRelicInteractible; }
-
-        /// Define if player can interact with the relic
         void SetRelicInteractible(bool allow) { m_isRelicInteractible = allow; }
 
         void UpdateVehicleCountWG();
@@ -369,7 +272,7 @@ class BattlefieldWG : public Battlefield
         uint8 GetSpiritGraveyardId(uint32 areaId) const;
 
         uint32 GetData(uint32 data) const override;
-        
+
         void RefreshPhasing();
         void RefreshAreaPhasing(uint32 areaId);
 
@@ -426,6 +329,7 @@ enum WintergraspTowerIds
     BATTLEFIELD_WG_TOWER_FLAMEWATCH
 };
 
+// *** FIXED: restored the NE, NW, SE, SW order to match WorkshopData[]/WGGraveyardId ***
 enum WintergraspWorkshopIds
 {
     BATTLEFIELD_WG_WORKSHOP_NE,
@@ -518,30 +422,18 @@ enum WintergraspGameObject
 // *         Structs using for Building, Graveyard, Workshop          *
 // ********************************************************************
 
-// Structure for different buildings that can be destroyed during battle
 struct BfWGGameObjectBuilding
 {
 private:
-    // WG object
     BattlefieldWG* _wg;
-
-    // Linked gameobject
     ObjectGuid _buildGUID;
-
-    // the team that controls this point
     TeamId _teamControl;
-
     WintergraspGameObjectBuildingType _type;
     uint32 _worldState;
-
     WintergraspGameObjectState _state;
-
     StaticWintergraspTowerInfo const* _staticTowerInfo;
 
-    // GameObject associations
     GuidVector m_GameObjectList[PVP_TEAMS_COUNT];
-
-    // Creature associations
     GuidVector m_CreatureBottomList[PVP_TEAMS_COUNT];
     GuidVector m_CreatureTopList[PVP_TEAMS_COUNT];
     GuidVector m_TowerCannonBottomList;
@@ -555,33 +447,22 @@ public:
 
     void Rebuild();
     void RebuildGate();
-
-    // Called when associated gameobject is damaged
     void Damaged();
-
-    // Called when associated gameobject is destroyed
     void Destroyed();
-
     void UpdateCreatureAndGo();
-
     void UpdateTurretAttack(bool disable);
-
     void FillInitialWorldStates(WorldPackets::WorldState::InitWorldStates& packet);
-    
-    void UpdateFaction();
-
+    void UpdateFaction();        // *** added for battle-end faction swap ***
     void Save();
 };
 
-// Structure for the 6 workshop
 struct WintergraspWorkshop
 {
 private:
-    BattlefieldWG* _wg;                             // Pointer to wintergrasp
+    BattlefieldWG* _wg;
     ObjectGuid _buildGUID;
-    WintergraspGameObjectState _state;              // For worldstate
-    TeamId _teamControl;                            // Team witch control the workshop
-
+    WintergraspGameObjectState _state;
+    TeamId _teamControl;
     StaticWintergraspWorkshopInfo const* _staticInfo;
 
 public:
@@ -590,13 +471,9 @@ public:
     uint8 GetId() const;
     TeamId GetTeamControl() const { return _teamControl; }
 
-    // Called on change faction in CapturePoint class
     void GiveControlTo(TeamId teamId, bool init = false);
-
     void UpdateGraveyardAndWorkshop();
-
     void FillInitialWorldStates(WorldPackets::WorldState::InitWorldStates& packet);
-
     void Save();
 };
 
