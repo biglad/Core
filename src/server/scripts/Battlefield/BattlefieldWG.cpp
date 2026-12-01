@@ -814,6 +814,20 @@ void BattlefieldWG::OnBattleEnd(bool endByTimer)
                 player->RepopAtGraveyard();
         }
     }
+    
+    // Teleport all current defenders into the fortress
+    for (auto const& guid : m_players[GetDefenderTeam()])
+    {
+        if (Player* player = ObjectAccessor::FindPlayer(guid))
+        {
+            if (player->IsAlive())
+            {
+                player->CombatStop();
+                if (!player->TeleportTo(571, 5349.8686f, 2838.481f, 409.240f, 0.046328f))
+                    TC_LOG_ERROR("bg.battlefield", "WG: failed to teleport defender {} into fortress", player->GetName());
+            }
+        }
+    }
 
     bool allianceWon = (GetDefenderTeam() == TEAM_ALLIANCE);
     std::string owner = allianceWon ? "🔵 **Alliance**" : "🔴 **Horde**";
