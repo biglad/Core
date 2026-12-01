@@ -1893,8 +1893,24 @@ void WintergraspWorkshop::GiveControlTo(TeamId teamId, bool init /*= false*/)
             break;
         }
     }
+
     if (!init)
+    {
+        // Refresh phasing for players standing in this workshop's area so flags/NPCs flip immediately
+        for (uint8 team = 0; team < PVP_TEAMS_COUNT; ++team)
+        {
+            for (auto const& guid : _wg->m_players[team])
+            {
+                if (Player* player = ObjectAccessor::FindPlayer(guid))
+                {
+                    if (player->GetAreaId() == _staticInfo->AreaId)
+                        player->UpdateAreaDependentAuras(player->GetAreaId());
+                }
+            }
+        }
+
         _wg->UpdateCounterVehicle(false);
+    }
 }
 
 void WintergraspWorkshop::UpdateGraveyardAndWorkshop()
