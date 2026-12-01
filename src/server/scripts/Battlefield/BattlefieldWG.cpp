@@ -737,6 +737,7 @@ void BattlefieldWG::OnBattleEnd(bool endByTimer)
 
     // *** NEW: refresh phasing for everyone still in the zone so flags/NPCs match the new owner immediately ***
     RefreshPhasing();
+    SendInitWorldStatesToAll();
 
     // Saving data
     for (BfWGGameObjectBuilding* building : BuildingsInZone)
