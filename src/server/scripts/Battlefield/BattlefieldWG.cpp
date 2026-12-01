@@ -571,6 +571,20 @@ bool BattlefieldWG::Update(uint32 diff)
 
 void BattlefieldWG::OnBattleStart()
 {
+    // Teleport all current defenders into the fortress
+    for (auto const& guid : m_players[GetDefenderTeam()])
+    {
+        if (Player* player = ObjectAccessor::FindPlayer(guid))
+        {
+            if (player->IsAlive())
+            {
+                player->CombatStop();
+                if (!player->TeleportTo(571, 5349.8686f, 2838.481f, 409.240f, 0.046328f))
+                    TC_LOG_ERROR("bg.battlefield", "WG: failed to teleport defender {} into fortress", player->GetName());
+            }
+        }
+    }
+    
     // Spawn titan relic
     if (GameObject* relic = SpawnGameObject(GO_WINTERGRASP_TITAN_S_RELIC, WintergraspRelicPos, WintergraspRelicRot))
     {
@@ -672,6 +686,27 @@ BattlefieldWG::BattlefieldWG()
 
 void BattlefieldWG::OnBattleEnd(bool endByTimer)
 {
+    
+    // Determine losers based on who actually fought, and teleport before lists are cleared
+    TeamId losingTeam = (GetDefenderTeam() == TEAM_ALLIANCE) ? TEAM_HORDE : TEAM_ALLIANCE;
+
+    for (auto const& guid : m_PlayersInWar[losingTeam])
+    {
+        if (Player* player = ObjectAccessor::FindPlayer(guid))
+        {
+            if (player->IsAlive())
+            {
+                player->CombatStop();
+                player->TeleportTo(571, 5804.0f, 624.0f, 647.0f, 0.0f);
+            }
+            else
+            {
+                // Decide: repop at Dalaran graveyard, or send the corpse/ghost
+                player->RepopAtGraveyard();
+            }
+        }
+    }
+    
     // Remove relic
     if (!m_titansRelicGUID.IsEmpty())
         if (GameObject* relic = GetGameObject(m_titansRelicGUID))
@@ -791,6 +826,7 @@ void BattlefieldWG::OnBattleEnd(bool endByTimer)
     if (sConfigMgr->GetBoolDefault("Webhook.Enabled", true))
         SendDiscordMessage(winnerMessage);
     //SendDiscordMessage("✅ MGAWoW webhook test message");
+    
 }
 
 // *******************************************************
