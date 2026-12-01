@@ -697,7 +697,7 @@ void BattlefieldWG::OnBattleEnd(bool endByTimer)
             if (player->IsAlive())
             {
                 player->CombatStop();
-                player->TeleportTo(571, 5804.0f, 624.0f, 647.0f, 0.0f);
+                player->TeleportTo(571, 5804.149902f, 624.770996f, 647.767029f, 0.0f);
             }
             else
             {
@@ -1019,9 +1019,10 @@ void BattlefieldWG::OnGameObjectCreate(GameObject* go)
     {
         if (workshop->GetId() == workshopId)
         {
-            WintergraspCapturePoint* capturePoint = new WintergraspCapturePoint(this, GetAttackerTeam());
-
-            capturePoint->SetCapturePointData(go);
+            // Use the workshop's actual control team to initialize the capture point
+            WintergraspCapturePoint* capturePoint = new WintergraspCapturePoint(this, workshop->GetTeamControl());
+            // TEAM_NEUTRAL lets the capture bar inherit the team set in the constructor
+            capturePoint->SetCapturePointData(go, TEAM_NEUTRAL);
             capturePoint->LinkToWorkshop(workshop);
             AddCapturePoint(capturePoint);
             break;
