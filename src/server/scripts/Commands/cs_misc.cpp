@@ -58,6 +58,7 @@
 #include "Common.h"
 #include "botmgr.h"
 #include "UpdateData.h"
+#include "Config.h"
     
 static std::unordered_map<uint64, std::string> g_DiscordCodes;
 
