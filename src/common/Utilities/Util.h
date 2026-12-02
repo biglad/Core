@@ -119,6 +119,8 @@ inline bool isBasicLatinCharacter(wchar_t wchar)
         return true;
     if (wchar >= L'A' && wchar <= L'Z')                      // LATIN CAPITAL LETTER A - LATIN CAPITAL LETTER Z
         return true;
+    if (wchar == L'-')                                       // HYPHEN-MINUS
+        return true;
     return false;
 }
 
@@ -139,6 +141,8 @@ inline bool isExtendedLatinCharacter(wchar_t wchar)
     if (wchar >= 0x0100 && wchar <= 0x012F)                  // LATIN CAPITAL LETTER A WITH MACRON - LATIN SMALL LETTER I WITH OGONEK
         return true;
     if (wchar == 0x1E9E)                                     // LATIN CAPITAL LETTER SHARP S
+        return true;
+    if (wchar == L'-')                                       // HYPHEN-MINUS
         return true;
     return false;
 }
