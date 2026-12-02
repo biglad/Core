@@ -252,7 +252,10 @@ public:
             return false;
 
         ObjectGuid guid = player->GetGUID();
-        uint32 lowGuid = guid.GetCounter(); // ✅ TC 3.3.5a correct
+        uint32 lowGuid = guid.GetCounter();
+
+        // Get Realm ID from worldserver.conf
+        uint32 realmId = sConfigMgr->GetIntDefault("RealmID", 1);
 
         // Check if a code already exists in DB for this player
         QueryResult result = WorldDatabase.PQuery(
@@ -260,22 +263,42 @@ public:
 
         if (result)
         {
-            // Player already has an unverified code
             Field* fields = result->Fetch();
             std::string existingCode = fields[0].GetString();
 
-            handler->PSendSysMessage("You already have a Discord code: |cff00ff00%s|r", existingCode.c_str());
+            handler->PSendSysMessage(
+                "You already have a Discord code: |cff00ff00%s|r",
+                existingCode.c_str());
+
             return true;
         }
 
-        // Otherwise generate a new code
+        // Generate a new code
         std::string code = GenerateDiscordCode();
 
         // Insert or update the DB
         WorldDatabase.PExecute(
-            "REPLACE INTO discord_verification (player_guid, code, verified) VALUES({}, '{}', 0)", lowGuid, code);
+            "REPLACE INTO discord_verification (player_guid, code, verified) VALUES({}, '{}', 0)",
+            lowGuid, code);
 
-        handler->PSendSysMessage("Join our |cFFFF4747D|cFFFFE547i|cFF7CFF47s|cFF47FFB0c|cFF47B0FFo|cFF7C47FFr|cFFFF47E5d|r Server (|cff00ff00 https://mgawow.online/discord |r)and DM '|cFFFF4747MGAWoW Verify Bot|r' with this code: |cff00ff00%s|r", code.c_str());
+        // Different Discord bot names depending on realm
+        if (realmId == 3)
+        {
+            handler->PSendSysMessage(
+                "Join our |cFFFF4747D|cFFFFE547i|cFF7CFF47s|cFF47FFB0c|cFF47B0FFo|cFF7C47FFr|cFFFF47E5d|r Server "
+                "(|cff00ff00 https://mgawow.online/discord |r) and DM "
+                "'|cFFFF4747Dagobah - Verify Bot|r' with this code: |cff00ff00%s|r",
+                code.c_str());
+        }
+        else
+        {
+            handler->PSendSysMessage(
+                "Join our |cFFFF4747D|cFFFFE547i|cFF7CFF47s|cFF47FFB0c|cFF47B0FFo|cFF7C47FFr|cFFFF47E5d|r Server "
+                "(|cff00ff00 https://mgawow.online/discord |r) and DM "
+                "'|cFFFF4747MGAWoW Verify Bot|r' with this code: |cff00ff00%s|r",
+                code.c_str());
+        }
+
         return true;
     }
 
