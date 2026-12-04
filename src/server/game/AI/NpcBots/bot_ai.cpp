@@ -3946,7 +3946,7 @@ std::tuple<Unit*, Unit*> bot_ai::_getTargets(bool byspell, bool ranged, bool &re
 
     //Immediate targets
     //orders
-    if (!IAmFree() && HasOrders() && HasRole(BOT_ROLE_DPS) && !me->IsInCombat() && me->getAttackers().empty())
+    if (!IAmFree() && HasOrders() && HasRole(BOT_ROLE_DPS | BOT_ROLE_TANK))
     {
         if (_orders.front()._type == BOT_ORDER_PULL)
         {
@@ -4710,6 +4710,10 @@ bool bot_ai::CheckAttackTarget()
 
     if (mytar != me->GetVictim())
         me->Attack(mytar, !ranged);
+
+    // Complete the explicit target order after switching targets.
+    if (IsLastOrder(BOT_ORDER_PULL, 0, mytar->GetGUID()))
+        CompleteOrder(_orders.front());
 
     return true;
 }
@@ -16998,7 +17002,7 @@ void bot_ai::_ProcessOrders()
                 BOT_LOG_DEBUG("npcbots", "bot_ai::_ProcessOrders: {} front order (type {}) expired...", me->GetName(), uint32(order._type));
             CancelOrder(order);
         }
-        else if (order._type == BOT_ORDER_PULL && (!HasRole(BOT_ROLE_DPS) || me->IsInCombat() || !me->getAttackers().empty()))
+        else if (order._type == BOT_ORDER_PULL && !HasRole(BOT_ROLE_DPS | BOT_ROLE_TANK))
             CompleteOrder(order);
         else
             break;
@@ -17058,8 +17062,6 @@ void bot_ai::_ProcessOrders()
         }
         case BOT_ORDER_PULL:
         {
-            if (me->GetVictim())
-                break;
             if (CCed(me))
                 break;
 
@@ -17080,7 +17082,7 @@ void bot_ai::_ProcessOrders()
                 CancelOrder(order);
                 return;
             }
-            if (!target->IsAlive() || target->IsInCombat() || !CanBotAttack(target))
+            if (!target->IsAlive() || !CanBotAttack(target))
             {
                 BOT_LOG_ERROR("scripts", "bot_ai:_ProcessOrders: target {} cannot be pulled!", order.params.pullParams.targetGuid);
                 CancelOrder(order);
