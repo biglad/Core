@@ -15771,6 +15771,17 @@ void bot_ai::InitEquips()
     }
 
     //visualize
+    // Remove any heirloom items currently equipped by this bot
+    for (uint8 i = BOT_SLOT_MAINHAND; i < BOT_INVENTORY_SIZE; ++i)
+    {
+        if (_equips[i] && _equips[i]->GetTemplate()->Quality == ITEM_QUALITY_HEIRLOOM)
+        {
+            BOT_LOG_INFO("npcbots", "Removing heirloom item {} from bot {} (slot {})",
+                _equips[i]->GetEntry(), me->GetName(), uint32(i));
+
+            _removeEquipment(i);
+        }
+    }
     for (uint8 i = BOT_SLOT_MAINHAND; i <= BOT_SLOT_RANGED; ++i)
     {
         if (CanChangeEquip(i) && _equips[i])
