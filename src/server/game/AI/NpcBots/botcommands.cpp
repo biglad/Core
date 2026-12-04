@@ -2022,9 +2022,9 @@ public:
                 handler->PSendSysMessage("%s is dead!", bot->GetName());
                 return true;
             }
-            if (!bot->GetBotAI()->HasRole(BOT_ROLE_DPS | BOT_ROLE_TANK) || bot->GetVictim() || bot->IsInCombat() || !bot->getAttackers().empty())
+            if (!bot->GetBotAI()->HasRole(BOT_ROLE_DPS | BOT_ROLE_TANK))
             {
-                handler->PSendSysMessage("%s cannot pull target! Must be idle and have DPS or TANK role", bot->GetName());
+                handler->PSendSysMessage("%s cannot attack target! Must have DPS or TANK role", bot->GetName());
                 return true;
             }
         }
