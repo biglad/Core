@@ -1999,11 +1999,11 @@ public:
             return true;
         }
 
-        if (owner->GetBotMgr()->IsPartyInCombat(false))
-        {
-            handler->SendSysMessage("Can't do that while in combat!");
-            return true;
-        }
+        //if (owner->GetBotMgr()->IsPartyInCombat(false))
+        //{
+        //    handler->SendSysMessage("Can't do that while in combat!");
+        //   return true;
+        //}
 
         for (std::decay_t<decltype(*bot_name)>::size_type i = 0u; i < bot_name->size(); ++i)
             if ((*bot_name)[i] == '_')
