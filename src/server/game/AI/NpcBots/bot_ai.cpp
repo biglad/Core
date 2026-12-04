@@ -12530,6 +12530,10 @@ bool bot_ai::_canEquip(ItemTemplate const* newProto, uint8 slot, bool ignoreItem
 
     if (slot == BOT_SLOT_OFFHAND && !_canUseOffHand(nullptr, ignore_combine))
         return false;
+    
+    // Prevent bots from equipping heirloom items
+    if (newProto->Quality == ITEM_QUALITY_HEIRLOOM)
+    return false;
 
     //level requirements
     if (me->GetLevel() < newProto->RequiredLevel)
