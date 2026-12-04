@@ -3684,7 +3684,7 @@ bool bot_ai::CanBotAttack(Unit const* target, int8 byspell, bool secondary) cons
         return false;
     if (byspell != -1 && target->IsTotem())
         return false;
-    if (target->CanHaveThreatList() && GetEngageTimer() > lastdiff && !IsLastOrder(BOT_ORDER_PULL, 0, target->GetGUID()))
+    if (target->CanHaveThreatList() && GetEngageTimer() > lastdiff)
         return false;
     if (!BotMgr::IsPvPEnabled() && me->IsPvP() && target->IsControlledByPlayer())
         return false;
@@ -4695,7 +4695,7 @@ bool bot_ai::CheckAttackTarget()
 
     Unit* mytar = opponent ? opponent : disttarget;
     //boss engage phase // CanHaveThreatList checks for typeid == UNIT
-    if (GetEngageTimer() > lastdiff && !IsLastOrder(BOT_ORDER_PULL, 0, mytar->GetGUID()))
+    if (GetEngageTimer() > lastdiff)
         return false;
     else if (!IsTank() && mytar != me->GetVictim() && mytar->GetVictim() && mytar->CanHaveThreatList() &&
         mytar->ToCreature()->GetCreatureTemplate()->rank == CREATURE_ELITE_WORLDBOSS && me->GetMap()->IsRaid())
@@ -12530,10 +12530,6 @@ bool bot_ai::_canEquip(ItemTemplate const* newProto, uint8 slot, bool ignoreItem
 
     if (slot == BOT_SLOT_OFFHAND && !_canUseOffHand(nullptr, ignore_combine))
         return false;
-    
-    // Prevent bots from equipping heirloom items
-    if (newProto->Quality == ITEM_QUALITY_HEIRLOOM)
-    return false;
 
     //level requirements
     if (me->GetLevel() < newProto->RequiredLevel)
@@ -15771,17 +15767,6 @@ void bot_ai::InitEquips()
     }
 
     //visualize
-    // Remove any heirloom items currently equipped by this bot
-    for (uint8 i = BOT_SLOT_MAINHAND; i < BOT_INVENTORY_SIZE; ++i)
-    {
-        if (_equips[i] && _equips[i]->GetTemplate()->Quality == ITEM_QUALITY_HEIRLOOM)
-        {
-            BOT_LOG_INFO("npcbots", "Removing heirloom item {} from bot {} (slot {})",
-                _equips[i]->GetEntry(), me->GetName(), uint32(i));
-
-            _removeEquipment(i);
-        }
-    }
     for (uint8 i = BOT_SLOT_MAINHAND; i <= BOT_SLOT_RANGED; ++i)
     {
         if (CanChangeEquip(i) && _equips[i])
