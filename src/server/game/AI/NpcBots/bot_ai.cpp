@@ -4711,9 +4711,12 @@ bool bot_ai::CheckAttackTarget()
     if (mytar != me->GetVictim())
         me->Attack(mytar, !ranged);
 
-    // Complete the explicit target order after switching targets.
-    if (IsLastOrder(BOT_ORDER_PULL, 0, mytar->GetGUID()))
+    // Only complete the order once the bot has actually acquired the target.
+    if (me->GetVictim() == mytar &&
+        IsLastOrder(BOT_ORDER_PULL, 0, mytar->GetGUID()))
+    {
         CompleteOrder(_orders.front());
+    }
 
     return true;
 }
