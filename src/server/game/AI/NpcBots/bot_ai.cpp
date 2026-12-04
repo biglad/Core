@@ -4711,16 +4711,6 @@ bool bot_ai::CheckAttackTarget()
     if (mytar != me->GetVictim())
         me->Attack(mytar, !ranged);
 
-<<<<<<< HEAD
-    // Only complete the order once the bot has actually acquired the target.
-    if (me->GetVictim() == mytar &&
-        IsLastOrder(BOT_ORDER_PULL, 0, mytar->GetGUID()))
-    {
-        CompleteOrder(_orders.front());
-    }
-
-=======
->>>>>>> parent of cc47245be3 (Update bot_ai.cpp)
     return true;
 }
 //IMMEDIATE TARGETS
