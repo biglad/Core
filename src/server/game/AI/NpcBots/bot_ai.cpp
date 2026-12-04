@@ -3684,7 +3684,7 @@ bool bot_ai::CanBotAttack(Unit const* target, int8 byspell, bool secondary) cons
         return false;
     if (byspell != -1 && target->IsTotem())
         return false;
-    if (target->CanHaveThreatList() && GetEngageTimer() > lastdiff)
+    if (target->CanHaveThreatList() && GetEngageTimer() > lastdiff && !IsLastOrder(BOT_ORDER_PULL, 0, target->GetGUID()))
         return false;
     if (!BotMgr::IsPvPEnabled() && me->IsPvP() && target->IsControlledByPlayer())
         return false;
@@ -3946,7 +3946,7 @@ std::tuple<Unit*, Unit*> bot_ai::_getTargets(bool byspell, bool ranged, bool &re
 
     //Immediate targets
     //orders
-    if (!IAmFree() && HasOrders() && HasRole(BOT_ROLE_DPS) && !me->IsInCombat() && me->getAttackers().empty())
+    if (!IAmFree() && HasOrders() && HasRole(BOT_ROLE_DPS | BOT_ROLE_TANK))
     {
         if (_orders.front()._type == BOT_ORDER_PULL)
         {
@@ -4695,7 +4695,7 @@ bool bot_ai::CheckAttackTarget()
 
     Unit* mytar = opponent ? opponent : disttarget;
     //boss engage phase // CanHaveThreatList checks for typeid == UNIT
-    if (GetEngageTimer() > lastdiff)
+    if (GetEngageTimer() > lastdiff && !IsLastOrder(BOT_ORDER_PULL, 0, mytar->GetGUID()))
         return false;
     else if (!IsTank() && mytar != me->GetVictim() && mytar->GetVictim() && mytar->CanHaveThreatList() &&
         mytar->ToCreature()->GetCreatureTemplate()->rank == CREATURE_ELITE_WORLDBOSS && me->GetMap()->IsRaid())
@@ -12530,6 +12530,10 @@ bool bot_ai::_canEquip(ItemTemplate const* newProto, uint8 slot, bool ignoreItem
 
     if (slot == BOT_SLOT_OFFHAND && !_canUseOffHand(nullptr, ignore_combine))
         return false;
+    
+    // Prevent bots from equipping heirloom items
+    if (newProto->Quality == ITEM_QUALITY_HEIRLOOM)
+    return false;
 
     //level requirements
     if (me->GetLevel() < newProto->RequiredLevel)
@@ -15767,6 +15771,17 @@ void bot_ai::InitEquips()
     }
 
     //visualize
+    // Remove any heirloom items currently equipped by this bot
+    for (uint8 i = BOT_SLOT_MAINHAND; i < BOT_INVENTORY_SIZE; ++i)
+    {
+        if (_equips[i] && _equips[i]->GetTemplate()->Quality == ITEM_QUALITY_HEIRLOOM)
+        {
+            BOT_LOG_INFO("npcbots", "Removing heirloom item {} from bot {} (slot {})",
+                _equips[i]->GetEntry(), me->GetName(), uint32(i));
+
+            _removeEquipment(i);
+        }
+    }
     for (uint8 i = BOT_SLOT_MAINHAND; i <= BOT_SLOT_RANGED; ++i)
     {
         if (CanChangeEquip(i) && _equips[i])
@@ -16338,9 +16353,6 @@ void bot_ai::JustEnteredCombat(Unit* u)
     ResetChase(u);
 
     me->RefreshCanSwimFlag();
-
-    if (IsLastOrder(BOT_ORDER_PULL, 0, u->GetGUID()))
-        CompleteOrder(_orders.front());
 
     if (IAmFree() && me->GetVictim() && me->GetVictim() != u &&
         (me->getAttackers().empty() || (me->getAttackers().size() == 1u && *me->getAttackers().begin() == u)) &&
@@ -16919,6 +16931,36 @@ void bot_ai::CastBotItemCombatSpell(DamageInfo const& damageInfo, Item* item, It
 //ORDERS
 bool bot_ai::AddOrder(BotOrder&& order)
 {
+    // A new pull order replaces any previous pull order.
+    // Preserve queued spell-cast orders.
+    if (order._type == BOT_ORDER_PULL)
+    {
+        OrdersQueue keptOrders;
+        bool removedFrontPull = false;
+
+        while (!_orders.empty())
+        {
+            BotOrder current(std::move(_orders.front()));
+            _orders.pop();
+
+            if (current._type == BOT_ORDER_PULL)
+            {
+                if (keptOrders.empty())
+                    removedFrontPull = true;
+            }
+            else
+                keptOrders.push(std::move(current));
+        }
+
+        _orders.swap(keptOrders);
+
+        if (removedFrontPull)
+            RemoveBotCommandState(BOT_COMMAND_ISSUED_ORDER);
+
+        // Keep the explicit target order alive until it becomes invalid.
+        order._timeout = time(0) + 86400;
+    }
+
     if (_orders.size() >= MAX_BOT_ORDERS_QUEUE_SIZE)
     {
         BOT_LOG_ERROR("scripts", "bot_ai::AddOrder: orders limit reached for {} ({})!", me->GetName(), uint32(_orders.size()));
@@ -16983,7 +17025,7 @@ void bot_ai::_ProcessOrders()
                 BOT_LOG_DEBUG("npcbots", "bot_ai::_ProcessOrders: {} front order (type {}) expired...", me->GetName(), uint32(order._type));
             CancelOrder(order);
         }
-        else if (order._type == BOT_ORDER_PULL && (!HasRole(BOT_ROLE_DPS) || me->IsInCombat() || !me->getAttackers().empty()))
+        else if (order._type == BOT_ORDER_PULL && !HasRole(BOT_ROLE_DPS | BOT_ROLE_TANK))
             CompleteOrder(order);
         else
             break;
@@ -16991,6 +17033,19 @@ void bot_ai::_ProcessOrders()
 
     if (_orders.empty())
         return;
+
+    // Keep persistent pull orders only while their target exists and is alive.
+    if (_orders.front()._type == BOT_ORDER_PULL)
+    {
+        Unit* pullTarget = ObjectAccessor::GetUnit(*me, _orders.front().params.pullParams.targetGuid);
+        if (!pullTarget || !pullTarget->IsInWorld() || !pullTarget->IsAlive() ||
+            pullTarget->GetMap() != me->GetMap())
+        {
+            CancelOrder(_orders.front());
+            if (_orders.empty())
+                return;
+        }
+    }
 
     if (HasBotCommandState(BOT_COMMAND_ISSUED_ORDER))
         return;
@@ -17043,8 +17098,6 @@ void bot_ai::_ProcessOrders()
         }
         case BOT_ORDER_PULL:
         {
-            if (me->GetVictim())
-                break;
             if (CCed(me))
                 break;
 
@@ -17065,7 +17118,7 @@ void bot_ai::_ProcessOrders()
                 CancelOrder(order);
                 return;
             }
-            if (!target->IsAlive() || target->IsInCombat() || !CanBotAttack(target))
+            if (!target->IsAlive() || !CanBotAttack(target))
             {
                 BOT_LOG_ERROR("scripts", "bot_ai:_ProcessOrders: target {} cannot be pulled!", order.params.pullParams.targetGuid);
                 CancelOrder(order);
