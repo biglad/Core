@@ -3684,7 +3684,7 @@ bool bot_ai::CanBotAttack(Unit const* target, int8 byspell, bool secondary) cons
         return false;
     if (byspell != -1 && target->IsTotem())
         return false;
-    if (target->CanHaveThreatList() && GetEngageTimer() > lastdiff)
+    if (target->CanHaveThreatList() && GetEngageTimer() > lastdiff && !IsLastOrder(BOT_ORDER_PULL, 0, target->GetGUID()))
         return false;
     if (!BotMgr::IsPvPEnabled() && me->IsPvP() && target->IsControlledByPlayer())
         return false;
@@ -4695,7 +4695,7 @@ bool bot_ai::CheckAttackTarget()
 
     Unit* mytar = opponent ? opponent : disttarget;
     //boss engage phase // CanHaveThreatList checks for typeid == UNIT
-    if (GetEngageTimer() > lastdiff)
+    if (GetEngageTimer() > lastdiff && !IsLastOrder(BOT_ORDER_PULL, 0, mytar->GetGUID()))
         return false;
     else if (!IsTank() && mytar != me->GetVictim() && mytar->GetVictim() && mytar->CanHaveThreatList() &&
         mytar->ToCreature()->GetCreatureTemplate()->rank == CREATURE_ELITE_WORLDBOSS && me->GetMap()->IsRaid())
