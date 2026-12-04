@@ -1951,6 +1951,10 @@ void BotDataMgr::CreateWanderingBotsSortedGear()
     for (auto const& kv : all_item_templates)
     {
         ItemTemplate const& proto = kv.second;
+        
+        // Never allow heirlooms in NPCBot equipment pools
+        if (proto.Quality == ITEM_QUALITY_HEIRLOOM)
+            continue;
 
         if (!proto.ItemLevel || proto.RequiredSpell)
             continue;
