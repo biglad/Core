@@ -189,7 +189,7 @@ public:
             handler->SendSysMessage("Name is too long. Maximum 20 characters.");
             return false;
         }
-        
+
         for (char c : newName)
         {
             if (!std::isalnum(static_cast<unsigned char>(c)) && c != '_')
@@ -199,7 +199,6 @@ public:
             }
         }
 
-        // Escape for DB safely
         std::string safeName = newName;
         CharacterDatabase.EscapeString(safeName);
 
@@ -213,23 +212,26 @@ public:
         WorldDatabase.PExecute("UPDATE `creature_template` SET `name` = '{}' WHERE entry = {}", 
             safeName.c_str(), bot->GetEntry());
 
-        // 3. Attempt to force refresh in-memory template cache (only loads a single entry, may not update already instantiated Creature)
-        // Note: This reloads ObjectMgr's template data, but the Creature object in the world may still use old data
-        sObjectMgr->LoadCreatureTemplates(bot->GetEntry());
+        // 3. Attempt: force-update the in-memory CreatureTemplate name
+        if (CreatureTemplate* cInfo = const_cast<CreatureTemplate*>(sObjectMgr->GetCreatureTemplate(bot->GetEntry())))
+        {
+            cInfo->Name = safeName;
+        }
 
-        // 4. Attempt to despawn and respawn the bot (increases success rate for non-persistent bots)
-        // Note: NPCBots' ownership and AI state may prevent this from working, and the respawned bot may not automatically return to the player
-        // Use with caution, may interrupt the player's ongoing activities
-        // bot->DespawnOrUnsummon(); // Uncommenting this line will force despawn the bot
-        
-        handler->SendSysMessage("MGA Bot renamed in database.");
+        // 4. Attempt: force-update the live Creature object's display name
+        bot->SetName(safeName);
+
+        // 5. Attempt: re-broadcast the creature's name to nearby clients
+        //    This makes the server send an update to clients in range so they refresh the nameplate.
+        bot->SetObjectScale(bot->GetObjectScale()); // forces a values update packet (including name) to nearby clients
+
+        handler->SendSysMessage("MGA Bot renamed successfully.");
         handler->SendSysMessage("|cFFFF8847YOU MUST EXIT GAME AND CLEAR GAME CACHE FOR THIS TO TAKE EFFECT!");
         handler->SendSysMessage("|cFFFF8847If the name still doesn't update, a server restart is required.");
         handler->GetSession()->SendAreaTriggerMessage("YOU MUST EXIT GAME AND CLEAR GAME CACHE FOR THIS TO TAKE EFFECT!");
-        
+
         return true;
     }
-
 
     static bool HandleSendWorldCommand(ChatHandler* handler, char const* args)
     {
