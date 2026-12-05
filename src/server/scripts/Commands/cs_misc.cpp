@@ -203,19 +203,30 @@ public:
         std::string safeName = newName;
         CharacterDatabase.EscapeString(safeName);
 
-        // Update bot appearance table
+        // 1. Update bot appearance table
         CharacterDatabase.PExecute(
             "INSERT INTO creature_template_npcbot_appearance (entry, `name*`) VALUES ({}, '{}') "
             "ON DUPLICATE KEY UPDATE `name*` = '{}'",
             bot->GetEntry(), safeName.c_str(), safeName.c_str());
 
-        // Update main creature_template table
-        WorldDatabase.PExecute("UPDATE `creature_template` SET `name` = '{}' WHERE entry = {}", safeName.c_str(), bot->GetEntry());
+        // 2. Update main creature_template table
+        WorldDatabase.PExecute("UPDATE `creature_template` SET `name` = '{}' WHERE entry = {}", 
+            safeName.c_str(), bot->GetEntry());
 
+        // 3. Attempt to force refresh in-memory template cache (only loads a single entry, may not update already instantiated Creature)
+        // Note: This reloads ObjectMgr's template data, but the Creature object in the world may still use old data
+        sObjectMgr->LoadCreatureTemplates(bot->GetEntry());
 
-        handler->SendSysMessage("MGA Bot renamed successfully.");
+        // 4. Attempt to despawn and respawn the bot (increases success rate for non-persistent bots)
+        // Note: NPCBots' ownership and AI state may prevent this from working, and the respawned bot may not automatically return to the player
+        // Use with caution, may interrupt the player's ongoing activities
+        // bot->DespawnOrUnsummon(); // Uncommenting this line will force despawn the bot
+        
+        handler->SendSysMessage("MGA Bot renamed in database.");
         handler->SendSysMessage("|cFFFF8847YOU MUST EXIT GAME AND CLEAR GAME CACHE FOR THIS TO TAKE EFFECT!");
+        handler->SendSysMessage("|cFFFF8847If the name still doesn't update, a server restart is required.");
         handler->GetSession()->SendAreaTriggerMessage("YOU MUST EXIT GAME AND CLEAR GAME CACHE FOR THIS TO TAKE EFFECT!");
+        
         return true;
     }
 
