@@ -6294,7 +6294,7 @@ void bot_ai::DrinkPotion(bool mana)
 }
 bool bot_ai::IsPotionReady() const
 {
-    return _potionTimer <= lastdiff;
+    return false; //potions disabled
 }
 uint32 bot_ai::GetPotion(bool mana) const
 {
