@@ -6294,7 +6294,12 @@ void bot_ai::DrinkPotion(bool mana)
 }
 bool bot_ai::IsPotionReady() const
 {
-    return false; //potions disabled
+    //potions only in PvP
+    Unit const* victim = me->GetVictim();
+    bool pvp = me->GetMap()->IsBattlegroundOrArena() ||
+        (victim && victim->IsControlledByPlayer());
+
+    return pvp && _potionTimer <= lastdiff;
 }
 uint32 bot_ai::GetPotion(bool mana) const
 {
