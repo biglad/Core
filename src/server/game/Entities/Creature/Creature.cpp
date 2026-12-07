@@ -931,10 +931,19 @@ void Creature::Update(uint32 diff)
 
             if (CanNotReachTarget() && !IsInEvadeMode() && !GetMap()->IsRaid())
             {
-                m_cannotReachTimer += diff;
-                if (m_cannotReachTimer >= CREATURE_NOPATH_EVADE_TIME)
-                    if (CreatureAI* ai = AI())
-                        ai->EnterEvadeMode(CreatureAI::EVADE_REASON_NO_PATH);
+                bool victimIsBotInWater = false;
+                if (Unit* victim = GetVictim())
+                    if (Creature* c = victim->ToCreature())
+                        if (c->IsNPCBotOrPet() && c->IsInWater())
+                            victimIsBotInWater = true;
+
+                if (!victimIsBotInWater)
+                {
+                    m_cannotReachTimer += diff;
+                    if (m_cannotReachTimer >= CREATURE_NOPATH_EVADE_TIME)
+                        if (CreatureAI* ai = AI())
+                            ai->EnterEvadeMode(CreatureAI::EVADE_REASON_NO_PATH);
+                }
             }
             break;
         }
