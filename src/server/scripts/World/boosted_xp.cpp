@@ -40,20 +40,28 @@ class xp_boost_PlayerScript : public PlayerScript
 public:
     xp_boost_PlayerScript() : PlayerScript("xp_boost_PlayerScript") { }
 
-    void OnGiveXP(Player* player, uint32& amount, Unit* /*unit*/) override
+    void OnGiveXP(Player* player, uint32& amount, Unit* unit) override
     {
+        // PvP XP (killing players in battlegrounds): no booster bonuses, and halved
+        if (unit && unit->GetTypeId() == TYPEID_PLAYER)
+        {
+            amount /= 2;
+            if (amount < 1)
+                amount = 1;
+            return;
+        }
+
         if (IsXPBoostActive())
         {
-            
             if ((player->HasItemCount(461144, 1)) && (!player->HasItemCount(461141, 1)) && (!player->HasItemCount(461142, 1)))
             {
                 amount *= 2;
             }
-            else if ((player->HasItemCount(461141, 1)) && (!player->HasItemCount(461142, 1)) && (!player->HasItemCount(461144, 1)))  
+            else if ((player->HasItemCount(461141, 1)) && (!player->HasItemCount(461142, 1)) && (!player->HasItemCount(461144, 1)))
             {
                 amount *= 3;
             }
-            else if ((player->HasItemCount(461142, 1)) && (!player->HasItemCount(461144, 1)) && (!player->HasItemCount(461141, 1))) 
+            else if ((player->HasItemCount(461142, 1)) && (!player->HasItemCount(461144, 1)) && (!player->HasItemCount(461141, 1)))
             {
                 amount *= 10;
             }
