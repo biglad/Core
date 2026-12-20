@@ -104,6 +104,7 @@ static void HandleLearnSkillRecipesHelper(Player* player, uint32 skillId)
     }
 }
 
+// Skill cap for the player's CURRENT level (not the level 80 cap)
 static uint32 GetMaxSkillForLevel(uint8 level)
 {
     if (level >= 71) return 450;
@@ -142,19 +143,15 @@ public:
                 return false;
             }
 
-            uint32 maxSkill = GetMaxSkillForLevel(player->GetLevel());
-            uint16 curSkill = player->GetSkillValue(skillId);
+            uint16 maxSkill = static_cast<uint16>(GetMaxSkillForLevel(player->GetLevel()));
+            uint16 rankStep = maxSkill / 75;   // 75=1 Apprentice, 150=2, 225=3, 300=4, 375=5, 450=6
 
+            // Teach the profession if the player doesn't have it yet
             if (!player->HasSkill(skillId))
-            {
                 player->CastSpell(player, spellId);
-                player->SetSkill(skillId, 1, 1, maxSkill);
-            }
-            else
-            {
-                uint16 newCur = std::min<uint16>(curSkill, static_cast<uint16>(maxSkill));
-                player->SetSkill(skillId, 1, newCur, maxSkill);
-            }
+
+            // Current value = cap for the player's level, max value = same cap
+            player->SetSkill(skillId, rankStep, maxSkill, maxSkill);
 
             player->DestroyItemCount(tokenItemId, tokenCost, true);
             HandleLearnSkillRecipesHelper(player, skillId);
@@ -174,10 +171,15 @@ public:
             {
                 uint16 cur = player->GetSkillValue(skillId);
                 uint32 cap = GetMaxSkillForLevel(player->GetLevel());
+                bool maxed = cur >= cap;
+
                 std::string label = std::string(displayName) + " (" +
-                    std::to_string(cur) + "/" + std::to_string(cap) + ") - Max it";
+                    std::to_string(cur) + "/" + std::to_string(cap) + ")" +
+                    (maxed ? " - Maxed" : " - Max it");
+
                 AddGossipItemFor(player, GOSSIP_ICON_TRAINER, label,
-                                 GOSSIP_SENDER_MAIN, action);
+                                 GOSSIP_SENDER_MAIN,
+                                 maxed ? GOSSIP_ACTION_INFO_DEF + 9999 : action);
             }
             else
             {
@@ -284,22 +286,22 @@ public:
             {
                 TryMaxProfession(player, FirstAidSkill, FirstAidSPell,
                                  ITEMCOSTID, SECPROFF, true, "First Aid");
-                CloseGossipMenuFor(player);
-                return false;
+                OnGossipHello(player);
+                return true;
             }
             if (action == GOSSIP_ACTION_INFO_DEF + 1001)
             {
                 TryMaxProfession(player, CookingSkill, CookingSpell,
                                  ITEMCOSTID, SECPROFF, true, "Cooking");
-                CloseGossipMenuFor(player);
-                return false;
+                OnGossipHello(player);
+                return true;
             }
             if (action == GOSSIP_ACTION_INFO_DEF + 1002)
             {
                 TryMaxProfession(player, FishingSkill, FishingSpell,
                                  ITEMCOSTID, SECPROFF, true, "Fishing");
-                CloseGossipMenuFor(player);
-                return false;
+                OnGossipHello(player);
+                return true;
             }
 
             // Main
@@ -307,78 +309,78 @@ public:
             {
                 TryMaxProfession(player, BlackSmithSkill, BlackSmithSPell,
                                  ITEMCOSTID2, MAINPROFF, false, "Blacksmithing");
-                CloseGossipMenuFor(player);
-                return false;
+                OnGossipHello(player);
+                return true;
             }
             if (action == GOSSIP_ACTION_INFO_DEF + 2002)
             {
                 TryMaxProfession(player, LeatherWorkingSKill, LeatherWorkingSpell,
                                  ITEMCOSTID2, MAINPROFF, false, "Leatherworking");
-                CloseGossipMenuFor(player);
-                return false;
+                OnGossipHello(player);
+                return true;
             }
             if (action == GOSSIP_ACTION_INFO_DEF + 2003)
             {
                 TryMaxProfession(player, AlchemySkill, AlchemySPell,
                                  ITEMCOSTID2, MAINPROFF, false, "Alchemy");
-                CloseGossipMenuFor(player);
-                return false;
+                OnGossipHello(player);
+                return true;
             }
             if (action == GOSSIP_ACTION_INFO_DEF + 2004)
             {
                 TryMaxProfession(player, HerbalismSkill, HerbalismSpell,
                                  ITEMCOSTID2, MAINPROFF, false, "Herbalism");
-                CloseGossipMenuFor(player);
-                return false;
+                OnGossipHello(player);
+                return true;
             }
             if (action == GOSSIP_ACTION_INFO_DEF + 2005)
             {
                 TryMaxProfession(player, MiningSKill, MiningSpell,
                                  ITEMCOSTID2, MAINPROFF, false, "Mining");
-                CloseGossipMenuFor(player);
-                return false;
+                OnGossipHello(player);
+                return true;
             }
             if (action == GOSSIP_ACTION_INFO_DEF + 2006)
             {
                 TryMaxProfession(player, TailoringSKill, TailoringSpell,
                                  ITEMCOSTID2, MAINPROFF, false, "Tailoring");
-                CloseGossipMenuFor(player);
-                return false;
+                OnGossipHello(player);
+                return true;
             }
             if (action == GOSSIP_ACTION_INFO_DEF + 2007)
             {
                 TryMaxProfession(player, EngSkill, EngSPell,
                                  ITEMCOSTID2, MAINPROFF, false, "Engineering");
-                CloseGossipMenuFor(player);
-                return false;
+                OnGossipHello(player);
+                return true;
             }
             if (action == GOSSIP_ACTION_INFO_DEF + 2008)
             {
                 TryMaxProfession(player, EnchanterSkill, EnchanterSpell,
                                  ITEMCOSTID2, MAINPROFF, false, "Enchanting");
-                CloseGossipMenuFor(player);
-                return false;
+                OnGossipHello(player);
+                return true;
             }
             if (action == GOSSIP_ACTION_INFO_DEF + 2009)
             {
                 TryMaxProfession(player, SKinningSkill, SkinningSPell,
                                  ITEMCOSTID2, MAINPROFF, false, "Skinning");
-                CloseGossipMenuFor(player);
-                return false;
+                OnGossipHello(player);
+                return true;
             }
             if (action == GOSSIP_ACTION_INFO_DEF + 2010)
             {
                 TryMaxProfession(player, JewelSKill, JewelSpell,
                                  ITEMCOSTID2, MAINPROFF, false, "Jewelcrafting");
-                CloseGossipMenuFor(player);
-                return false;
+                OnGossipHello(player);
+                return true;
             }
             if (action == GOSSIP_ACTION_INFO_DEF + 2011)
             {
                 TryMaxProfession(player, InscriptSKill, InscriptSpell,
                                  ITEMCOSTID2, MAINPROFF, false, "Inscription");
-                CloseGossipMenuFor(player);
-                return false;
+                OnGossipHello(player);
+                return true;
             }
 
             // Farewell / unlearn
@@ -392,22 +394,22 @@ public:
             {
                 player->SetSkill(FirstAidSkill, 0, 0, 0);
                 me->Say("First Aid Has Been Removed, " + std::string(player->GetName()), LANG_UNIVERSAL);
-                CloseGossipMenuFor(player);
-                return false;
+                OnGossipHello(player);
+                return true;
             }
             if (action == GOSSIP_ACTION_INFO_DEF + 3001)
             {
                 player->SetSkill(CookingSkill, 0, 0, 0);
                 me->Say("Cooking Has Been Removed, " + std::string(player->GetName()), LANG_UNIVERSAL);
-                CloseGossipMenuFor(player);
-                return false;
+                OnGossipHello(player);
+                return true;
             }
             if (action == GOSSIP_ACTION_INFO_DEF + 3002)
             {
                 player->SetSkill(FishingSkill, 0, 0, 0);
                 me->Say("Fishing Has Been Removed, " + std::string(player->GetName()), LANG_UNIVERSAL);
-                CloseGossipMenuFor(player);
-                return false;
+                OnGossipHello(player);
+                return true;
             }
 
             if (action == GOSSIP_ACTION_INFO_DEF + 9999)
