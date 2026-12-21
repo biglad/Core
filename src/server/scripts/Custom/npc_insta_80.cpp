@@ -58,7 +58,6 @@ namespace
     constexpr uint32 HONOR_REWARD       = 175000;   // may be clamped by your honor cap config
     constexpr uint8  TARGET_LEVEL       = 80;
     constexpr uint16 PROF_SKILL_VALUE   = 350;      // match your server's profession cap
-    constexpr uint32 SKILL_LOCKPICKING  = 633;
     constexpr uint16 LOCKPICKING_VALUE  = 400;
     constexpr uint32 WORLD_TEXT_ID      = 30000;
 
@@ -371,7 +370,7 @@ public:
         npc_insta_80AI(Creature* creature) : ScriptedAI(creature) {}
 
         // ---- small helpers ----------------------------------------------
-        void AddItem(Player* player, uint32 icon, std::string const& text, uint32 action)
+        void AddItem(Player* player, GossipOptionIcon icon, std::string const& text, uint32 action)
         {
             AddGossipItemFor(player, icon, text, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + action);
         }
